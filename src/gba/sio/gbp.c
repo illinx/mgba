@@ -62,9 +62,9 @@ void GBASIOPlayerReset(struct GBASIOPlayer* gbp) {
 	}
 }
 
-bool GBASIOPlayerCheckScreen(const struct GBAVideo* video) {
+bool GBASIOPlayerCheckScreen(const struct GBA* gba) {
 
-	const GBARegisterDISPCNT dispcnt = video->p->memory.io[GBA_REG(DISPCNT)];
+	const GBARegisterDISPCNT dispcnt = gba->memory.io[GBA_REG(DISPCNT)];
 	const int mode = GBARegisterDISPCNTGetMode(dispcnt);
 
 	//this might also work for mode 5, but I don't know of any games that 
@@ -72,21 +72,22 @@ bool GBASIOPlayerCheckScreen(const struct GBAVideo* video) {
 	if (mode == 3) {
 		//identical to the other call but duplicating it saves us from
 		//having to hash the screen every frame when the palette doesn't match
-		uint32_t hash = hash32(&video->renderer->vram[0x4000], 0x4000, 0);
+		//would be nice if there were a way to not do it all the time in mode3 too
+		uint32_t hash = hash32(&gba->video.renderer->vram[0x4000], 0x4000, 0);
 		return hash == logoHashMode3;
 	}
 
-	if (memcmp(video->palette, _logoPalette, sizeof(_logoPalette)) != 0) {
+	if (memcmp(gba->video.palette, _logoPalette, sizeof(_logoPalette)) != 0) {
 		return false;
 	}
 
-	uint32_t hash = hash32(&video->renderer->vram[0x4000], 0x4000, 0);
+	uint32_t hash = hash32(&gba->video.renderer->vram[0x4000], 0x4000, 0);
 	return hash == _logoHash;
 }
 
 void GBASIOPlayerUpdate(struct GBA* gba) {
 	if (gba->memory.hw.devices & HW_GB_PLAYER) {
-		if (GBASIOPlayerCheckScreen(&gba->video)) {
+		if (GBASIOPlayerCheckScreen(gba)) {
 			++gba->sio.gbp.inputsPosted;
 			gba->sio.gbp.inputsPosted %= 3;
 		} else {
@@ -98,7 +99,7 @@ void GBASIOPlayerUpdate(struct GBA* gba) {
 	if (gba->keyCallback) {
 		return;
 	}
-	if (GBASIOPlayerCheckScreen(&gba->video)) {
+	if (GBASIOPlayerCheckScreen(gba)) {
 		gba->memory.hw.devices |= HW_GB_PLAYER;
 		gba->sio.gbp.inputsPosted = 0;
 		gba->sio.gbp.oldCallback = gba->keyCallback;

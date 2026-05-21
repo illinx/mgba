@@ -31,7 +31,7 @@ void GBASIOPlayerReset(struct GBASIOPlayer* gbp);
 
 struct GBAVideo;
 void GBASIOPlayerUpdate(struct GBA* gba);
-bool GBASIOPlayerCheckScreen(const struct GBAVideo* video);
+bool GBASIOPlayerCheckScreen(const struct GBA* gba);
 
 CXX_GUARD_END
 
