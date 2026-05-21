@@ -32,6 +32,8 @@ static const uint8_t _logoPalette[] = {
 
 static const uint32_t _logoHash = 0xEEDA6963;
 
+static const uint32_t logoHashMode3 = 0xE552056A;
+
 static const uint32_t _gbpTxData[] = {
 	0x0000494E, 0x0000494E,
 	0xB6B1494E, 0xB6B1544E,
@@ -61,9 +63,23 @@ void GBASIOPlayerReset(struct GBASIOPlayer* gbp) {
 }
 
 bool GBASIOPlayerCheckScreen(const struct GBAVideo* video) {
+
+	const GBARegisterDISPCNT dispcnt = video->p->memory.io[GBA_REG(DISPCNT)];
+	const int mode = GBARegisterDISPCNTGetMode(dispcnt);
+
+	//this might also work for mode 5, but I don't know of any games that 
+	// display the logo in that mode
+	if (mode == 3) {
+		//identical to the other call but duplicating it saves us from
+		//having to hash the screen every frame when the palette doesn't match
+		uint32_t hash = hash32(&video->renderer->vram[0x4000], 0x4000, 0);
+		return hash == logoHashMode3;
+	}
+
 	if (memcmp(video->palette, _logoPalette, sizeof(_logoPalette)) != 0) {
 		return false;
 	}
+
 	uint32_t hash = hash32(&video->renderer->vram[0x4000], 0x4000, 0);
 	return hash == _logoHash;
 }
